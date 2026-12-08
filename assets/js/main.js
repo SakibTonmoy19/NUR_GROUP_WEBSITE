@@ -66,9 +66,13 @@
    */
   const preloader = document.querySelector('#preloader');
   if (preloader) {
-    window.addEventListener('load', () => {
-      preloader.remove();
-    });
+    // Remove it as soon as the page is ready (do NOT wait for every image / video to finish)
+    const removePreloader = () => preloader.remove();
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', removePreloader);
+    } else {
+      removePreloader();
+    }
   }
 
   /**
@@ -253,7 +257,9 @@ document.addEventListener("DOMContentLoaded", function() {
                 <button class="close-btn">&times;</button>
                 <button class="nav-btn prev-btn">&#10094;</button>
                 <button class="nav-btn next-btn">&#10095;</button>
-                <img id="myUniqueModalImg" src="" alt="Zoom Image">
+                <div class="zoom-stage">
+                    <img id="myUniqueModalImg" src="" alt="Zoom Image">
+                </div>
                 <div class="counter-text">Image 1 of 1</div>
             </div>
         `;
@@ -405,7 +411,9 @@ document.addEventListener("DOMContentLoaded", function() {
     function touchDist(t) {
         return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
     }
+    let swipeX = 0, swipeY = 0, swipeMoved = false;
     modalImg.addEventListener("touchstart", function(e) {
+        if (e.touches.length === 1) { swipeX = e.touches[0].clientX; swipeY = e.touches[0].clientY; swipeMoved = false; }
         if (e.touches.length === 2) {
             touchMode = "pinch";
             pinchStartDist = touchDist(e.touches);
@@ -430,7 +438,14 @@ document.addEventListener("DOMContentLoaded", function() {
         }
     }, { passive: false });
     modalImg.addEventListener("touchend", function(e) {
-        if (e.touches.length === 0) touchMode = "";
+        if (e.touches.length === 0) {
+            const t = e.changedTouches[0];
+            const dx = t.clientX - swipeX, dy = t.clientY - swipeY;
+            if (touchMode === "" && scale === 1 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                openModalAtIndex(currentIndex + (dx < 0 ? 1 : -1));      // swipe = next / previous
+            }
+            touchMode = "";
+        }
     }, { passive: true });
 });
 
@@ -451,15 +466,82 @@ document.addEventListener("DOMContentLoaded", function() {
     const url = new URL(href, location.href);
     if (url.hash) return;                              // skip #about, #contact
     if (clean(url.pathname) === current) {
-      a.classList.add('active');
+      a.classList.add('active', 'current');
       const dropdown = a.closest('li.dropdown');       // also light up "Manufacturing Units"
-      if (dropdown) dropdown.querySelector(':scope > a').classList.add('active');
+      if (dropdown) dropdown.querySelector(':scope > a').classList.add('active', 'current');
     }
   });
 
   // every page inside /products/ lights up "Products"
   if (/\/products\//.test(current)) {
     const link = menu.querySelector('a[href$="products/product-list.html"]');
-    if (link) link.classList.add('active');
+    if (link) link.classList.add('active', 'current');
   }
+})();
+
+
+/**
+ * Phone number links (top bar, footer, contact):
+ *  - on a phone / tablet the link opens the dialer (call, or "copy" from the phone's own menu)
+ *  - on a computer there is no dialer, so a click copies the number and shows "Copied"
+ */
+(function () {
+  const links = document.querySelectorAll('a.tel-link');
+  if (!links.length) return;
+  const touch = window.matchMedia('(pointer: coarse)');
+
+  function toast(text, x, y) {
+    let el = document.getElementById('copyToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'copyToast';
+      el.setAttribute('role', 'status');
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
+    el.style.left = Math.min(Math.max(x, 70), window.innerWidth - 70) + 'px';
+    el.style.top = (y + 18) + 'px';
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 1600);
+  }
+
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (e) {
+      const t = document.createElement('textarea');       // fallback for older browsers / http pages
+      t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (err) {}
+      t.remove(); return ok;
+    }
+  }
+
+  links.forEach(a => {
+    a.addEventListener('click', async function (e) {
+      if (touch.matches) return;                           // phone: let the browser open the dialer
+      e.preventDefault();
+      const number = a.textContent.trim();
+      const ok = await copy(number);
+      toast(ok ? 'Copied: ' + number : number, e.clientX || 100, e.clientY || 100);
+    });
+  });
+})();
+
+
+/**
+ * Back button (product pages): goes back to the page the visitor came from
+ * (home page, product list ...). If the page was opened directly, it goes to the product list.
+ */
+(function () {
+  const btn = document.getElementById('backBtn');
+  if (!btn) return;
+  btn.addEventListener('click', function (e) {
+    let sameSite = false;
+    try { sameSite = document.referrer && new URL(document.referrer).origin === location.origin; } catch (err) {}
+    if (sameSite && history.length > 1) {
+      e.preventDefault();
+      history.back();
+    }                                   // otherwise the normal link opens product-list.html
+  });
 })();

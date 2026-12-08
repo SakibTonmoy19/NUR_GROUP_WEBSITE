@@ -61,7 +61,7 @@ td, th { overflow-wrap: anywhere; }
 
 .header .logo h1,
 .header .logo .sitename {
-  font-size: clamp(18px, 3.2vw, 30px);
+  font-size: clamp(20px, 3.4vw, 30px);
   white-space: nowrap;          /* keep "Nur Group" on one line */
   margin: 0;
 }
@@ -79,32 +79,67 @@ td, th { overflow-wrap: anywhere; }
   .mobile-nav-toggle { font-size: 32px; padding: 6px; }
 }
 
-/* ============ 2b. SMALL LAPTOPS (1200 - 1399px) ============
-   The full menu is ~1060px wide, wider than Bootstrap's 1140px container
-   leaves room for next to the logo. Compact style so it never collides. */
-@media (min-width: 1200px) and (max-width: 1919.98px) {   /* extended up to 1919px so the name fits on ONE line */
+/* ============ 2b. DESKTOP MENU SIZES (1200px and up) ============
+   The full menu is wide, so the font steps up gradually as the screen gets
+   bigger. "Nur Group" always stays on ONE line and never touches the menu.
+   (main.css forces the link sizes with !important, so we must match that.) */
+@media (min-width: 1200px) and (max-width: 1919.98px) {
   .header .branding .container,
   .header .topbar .container { max-width: 100%; }
-
-  /* main.css forces these values with !important, so we must match that */
-  .header .navmenu > ul > li > a,
-  .header .navmenu > ul > li > a:focus { padding: 8px 9px !important; font-size: 14px !important; letter-spacing: 0.3px !important; }
   .header .navmenu > ul > li > a i { margin-left: 4px; }
-
-  .header .branding .logo img,
-  .header .logo img { width: 64px !important; height: 56px !important; margin-right: 8px !important; }
   .header .logo h1,
-  .header .logo .sitename { font-size: 22px; white-space: nowrap; }
+  .header .logo .sitename { white-space: nowrap; }
 }
-
-/* Extra-compact step for the narrowest desktop range (1200 - 1279px) */
 @media (min-width: 1200px) and (max-width: 1279.98px) {
   .header .navmenu > ul > li > a,
-  .header .navmenu > ul > li > a:focus { padding: 8px 5px !important; font-size: 13px !important; letter-spacing: 0 !important; }
-  .header .branding .logo img,
-  .header .logo img { width: 52px !important; height: 46px !important; margin-right: 6px !important; }
-  .header .logo h1,
-  .header .logo .sitename { font-size: 18px; }
+  .header .navmenu > ul > li > a:focus { padding: 8px 5px !important; font-size: 14px !important; letter-spacing: 0 !important; }
+  .header .branding .logo img, .header .logo img { width: 52px !important; height: 46px !important; margin-right: 6px !important; }
+  .header .logo h1, .header .logo .sitename { font-size: 20px; }
+}
+@media (min-width: 1280px) and (max-width: 1399.98px) {
+  .header .navmenu > ul > li > a,
+  .header .navmenu > ul > li > a:focus { padding: 8px 8px !important; font-size: 15px !important; letter-spacing: 0.1px !important; }
+  .header .branding .logo img, .header .logo img { width: 60px !important; height: 52px !important; margin-right: 8px !important; }
+  .header .logo h1, .header .logo .sitename { font-size: 24px; }
+}
+@media (min-width: 1400px) and (max-width: 1599.98px) {
+  .header .navmenu > ul > li > a,
+  .header .navmenu > ul > li > a:focus { padding: 9px 11px !important; font-size: 16px !important; letter-spacing: 0.2px !important; }
+  .header .branding .logo img, .header .logo img { width: 64px !important; height: 56px !important; margin-right: 10px !important; }
+  .header .logo h1, .header .logo .sitename { font-size: 27px; }
+}
+@media (min-width: 1600px) and (max-width: 1919.98px) {
+  .header .navmenu > ul > li > a,
+  .header .navmenu > ul > li > a:focus { padding: 10px 14px !important; font-size: 17px !important; letter-spacing: 0.3px !important; }
+  .header .branding .logo img, .header .logo img { width: 72px !important; height: 63px !important; margin-right: 12px !important; }
+  .header .logo h1, .header .logo .sitename { font-size: 30px; }
+}
+
+/* ============ 2a. BLUE TOP BAR ALWAYS VISIBLE ============
+   (the whole header is sticky, so the bar stays on screen on every page) */
+.scrolled .header .topbar {
+  height: auto !important;
+  min-height: 42px;
+  visibility: visible !important;
+  overflow: visible !important;
+  opacity: 1 !important;
+}
+
+/* ============ 2c. CURRENT PAGE / CURRENT UNIT IN THE MENU = BLUE ============
+   main.css forces every drop-down item to gray with !important, so the
+   unit you are on never turned blue. These rules fix that. */
+.navmenu a.current,
+.navmenu a.active {
+  color: var(--nav-hover-color) !important;
+}
+.navmenu .dropdown ul li a.current,
+.navmenu .dropdown ul li a.active,
+.navmenu .dropdown ul li a.current:hover,
+.navmenu .dropdown ul li a.active:hover {
+  color: #ffffff !important;
+  background-color: var(--nav-hover-color) !important;     /* solid blue button */
+  font-weight: 700 !important;
+  border-radius: 6px !important;
 }
 
 /* ============ 3. HERO VIDEO (index.html) ============ */
@@ -153,13 +188,33 @@ h3 { font-size: clamp(1.2rem, 1rem + 0.9vw, 1.75rem); }
   .container, .container-fluid { padding-left: 14px; padding-right: 14px; }
 }
 
-/* ============ 5. CERTIFICATE / BADGE BOXES (index.html) ============ */
-.swiper-slide > div[style*="width: 200px"] {
-  width: min(200px, 100%) !important;
+/* ============ 5. CERTIFICATE BOXES + BUYER LOGOS (index.html) ============ */
+.swiper-slide > div[style*="width: 280px"] {
+  width: min(280px, 100%) !important;
   height: auto !important;
   aspect-ratio: 1 / 1;
+  margin-left: auto;
+  margin-right: auto;
 }
 .swiper-slide img { max-width: 100%; }
+
+/* Buyer List: bigger logos, all centred in the same height */
+.clients .swiper-slide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 120px;
+}
+.clients .swiper-slide img {
+  width: 100%;
+  height: auto;
+  max-height: 110px;
+  object-fit: contain;
+}
+@media (max-width: 575.98px) {
+  .clients .swiper-slide { height: 90px; }
+  .clients .swiper-slide img { max-height: 80px; }
+}
 
 /* ============ 6. GOOGLE MAP ============ */
 iframe[src*="google.com/maps"] {
@@ -176,12 +231,43 @@ input, textarea, select, button { max-width: 100%; }
   input, textarea, select { font-size: 16px; }   /* stops iOS zoom-on-focus */
 }
 
-/* ============ 8. ZOOM / LIGHTBOX MODAL ============ */
+/* ============ 8. ZOOM POPUP (same size for EVERY image) ============
+   The white box used to take the size of each picture, so the < > buttons moved
+   from picture to picture. Now the box is a fixed "stage" (the same size the
+   Men's pictures always had) and every picture is fitted inside it. */
 #myUniqueZoomModal { height: 100vh; height: 100dvh; }
-@media (max-width: 575.98px) {
-  #myUniqueZoomModal .modal-box { max-width: 96vw; padding: 8px; }
-  #myUniqueModalImg { max-width: 92vw; max-height: 75dvh; }
-  #myUniqueZoomModal .close-btn { top: 12px; right: 16px; }
+#myUniqueZoomModal .modal-box { max-width: 96vw; max-height: 96dvh; }
+#myUniqueZoomModal .zoom-stage {
+  width: min(75vw, calc(70vh * 1.81));
+  height: min(70vh, calc(75vw / 1.81));
+  overflow: hidden;                      /* zoomed picture stays inside the box */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border-radius: 4px;
+}
+#myUniqueZoomModal #myUniqueModalImg {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  touch-action: none;
+}
+@media (max-width: 767.98px) {
+  #myUniqueZoomModal .modal-box { padding: 10px; }
+  #myUniqueZoomModal .zoom-stage { width: 90vw; height: 58dvh; }
+  #myUniqueZoomModal .nav-btn { font-size: 20px; padding: 10px 13px; }
+  #myUniqueZoomModal .prev-btn { left: 8px; }
+  #myUniqueZoomModal .next-btn { right: 8px; }
+  #myUniqueZoomModal .close-btn { top: 10px; right: 16px; }
+}
+
+/* ============ 8b. ZOOMABLE IMAGES ============ */
+.zoomable-product-img { cursor: zoom-in; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+@media (hover: hover) {
+  .zoomable-product-img:hover { transform: scale(1.02); box-shadow: 0 6px 18px rgba(0,0,0,0.18); }
 }
 
 /* ============ 9. TABLET (768 - 991px) ============ */
@@ -192,7 +278,7 @@ input, textarea, select, button { max-width: 100%; }
 /* ============ 10. VERY SMALL PHONES (<= 359px) ============ */
 @media (max-width: 359.98px) {
   html { font-size: 14px; }
-  .header .logo h1, .header .logo .sitename { font-size: 16px; }
+  .header .logo h1, .header .logo .sitename { font-size: 18px; }
   .header .topbar .contact-info { flex-wrap: wrap; }
   .btn { padding-left: 12px; padding-right: 12px; }
 }
@@ -226,8 +312,10 @@ input, textarea, select, button { max-width: 100%; }
 /* Header/topbar use px in main.css, so let them follow rem on big screens */
 @media (min-width: 1920px) {
   .header .topbar { font-size: 1rem; }
-  .header .logo h1, .header .logo .sitename { font-size: 1.9rem; }
-  .header .logo img { width: 6rem !important; height: 5.2rem !important; }
+  .header .logo h1, .header .logo .sitename { font-size: 2rem; }
+  .header .logo img { width: 5rem !important; height: 4.4rem !important; margin-right: 0.8rem !important; }
+  .header .navmenu > ul > li > a,
+  .header .navmenu > ul > li > a:focus { font-size: 1rem !important; padding: 0.6rem 0.85rem !important; }
 }
 
 /* ============ 12. PRINT & MOTION PREFERENCES ============ */
@@ -239,3 +327,165 @@ input, textarea, select, button { max-width: 100%; }
     scroll-behavior: auto !important;
   }
 }
+
+
+/* ============ 13. PHONE / E-MAIL LINKS ============ */
+.header .topbar .contact-info i a,
+.header .topbar .contact-info i a.tel-link { color: inherit; text-decoration: none; }
+.header .topbar .contact-info i a:hover { text-decoration: underline; }
+/* the icon wrapper has line-height:0, which made these links 0px tall (tiny tap area on phones) */
+.header .topbar .contact-info i a { line-height: 1.4; padding: 3px 0 3px 5px; display: inline-block; }
+/* footer: the links must look exactly like the old plain text (main.css styles every footer-about link as a big logo) */
+.footer .footer-about p a {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  color: inherit;
+  text-decoration: none;
+}
+.footer .footer-about p a:hover { color: var(--accent-color); text-decoration: underline; }
+/* contact box: blue so they look clickable */
+.contact .info-item p a { color: var(--accent-color); text-decoration: none; }
+.contact .info-item p a:hover { text-decoration: underline; }
+a.tel-link, a[href^="mailto:"] { cursor: pointer; }
+
+#copyToast {
+  position: fixed;
+  z-index: 1000001;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  border-radius: 8px;
+  background: #111827;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+#copyToast.show { opacity: 1; }
+
+/* ============ 14. CONTACT BOX (home page) ============ */
+.contact .info-wrap,
+.contact .php-email-form {
+  border-radius: 18px;
+  border: 1px solid rgba(37, 99, 235, 0.10);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+}
+.contact .php-email-form {
+  position: relative;
+  padding: 34px;
+  border-top: 4px solid var(--accent-color);
+}
+.contact .form-heading { margin: 0 0 22px; }
+.contact .form-heading h3 { margin: 0 0 4px; font-size: 22px; font-weight: 700; color: var(--heading-color); }
+.contact .form-heading p { margin: 0; font-size: 14px; color: #64748b; }
+
+.contact .php-email-form label {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  color: #334155;
+  padding-bottom: 6px !important;
+}
+.contact .php-email-form input[type=text],
+.contact .php-email-form input[type=email],
+.contact .php-email-form textarea {
+  font-size: 15px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1.5px solid #dbe3ee;
+  background-color: #f8fafc;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.contact .php-email-form input[type=text],
+.contact .php-email-form input[type=email] { height: 48px; }
+.contact .php-email-form textarea { min-height: 160px; resize: vertical; line-height: 1.5; }
+.contact .php-email-form input:hover,
+.contact .php-email-form textarea:hover { border-color: #b8c5d9; }
+.contact .php-email-form input:focus,
+.contact .php-email-form textarea:focus {
+  background-color: #fff;
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+  outline: none;
+}
+.contact .php-email-form input::placeholder,
+.contact .php-email-form textarea::placeholder { color: #94a3b8; opacity: 1; }
+.contact .php-email-form button[type=submit] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 36px;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.3px;
+  border-radius: 50px;
+  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.30);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.contact .php-email-form button[type=submit]:hover {
+  background: #1d4ed8;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(37, 99, 235, 0.35);
+}
+@media (max-width: 575.98px) {
+  .contact .php-email-form { padding: 22px 18px; }
+  .contact .php-email-form button[type=submit] { width: 100%; justify-content: center; }
+}
+
+/* ============ 15. FOOTER LOGO ============ */
+.footer .footer-about .footer-brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; }
+.footer .footer-about .footer-logo {
+  width: 56px;
+  height: 56px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #fff;
+  padding: 4px;
+  object-fit: contain;
+}
+.footer .footer-about .footer-brand .sitename { line-height: 1.1; }
+
+/* ============ 16. "BACK" BUTTON (product pages) ============ */
+.back-btn {
+  position: fixed;
+  left: 18px;
+  bottom: 20px;
+  z-index: 1000;                       /* always on top of the page, below the zoom popup */
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px 10px 14px;
+  border: 0;
+  border-radius: 50px;
+  background: var(--accent-color, #2563eb);
+  color: #fff !important;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none !important;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+.back-btn i { font-size: 18px; line-height: 1; }
+.back-btn:hover { background: #1d4ed8; transform: translateX(-3px); box-shadow: 0 10px 24px rgba(37, 99, 235, 0.45); }
+.back-btn:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
+@media (max-width: 575.98px) {
+  .back-btn { left: 12px; bottom: 14px; padding: 9px 16px 9px 12px; }
+}
+@media (min-width: 1920px) {
+  .back-btn { font-size: 1rem; min-height: 2.6rem; left: 1.2rem; bottom: 1.3rem; }
+}
+@media print { .back-btn { display: none !important; } }
+
+/* ============ 17. PROTECTED PAGE (Quality Policy) - extras ============ */
+.protected-wrap canvas { touch-action: pan-y; -webkit-touch-callout: none; }
+body.no-copy-page { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+

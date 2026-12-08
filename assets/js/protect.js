@@ -1,18 +1,38 @@
-/**
- * Quality Policy page - image protection
- * Disables selecting / copying / dragging / saving / printing of the pictures and
- * hides them when the window loses focus (which is what snipping tools do).
- *
- * NOTE: a web page can never fully block screenshots (that is controlled by the
- * operating system / device). These measures stop all the normal methods and make
- * screen capture much harder, but cannot make it 100% impossible.
- */
 (function () {
   "use strict";
 
+  /* ---- settings ---- */
+
+  var coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  var hiddenNow = false;
+  var holdTimer = null;
+
   document.body.classList.add("no-copy-page");
 
-  /* 1) Draw each picture on a <canvas> so there is no <img> to "Save image as" */
+  /* ============ 1) pictures -> canvas (+ watermark) ============ */
+  function drawWatermark(ctx, w, h) {
+    if (!WATERMARK) return;
+    ctx.save();
+    ctx.globalAlpha = WATERMARK_OPACITY;
+    ctx.fillStyle = "#1f2937";
+    var size = Math.max(22, Math.round(w / 24));
+    ctx.font = "700 " + size + "px Arial, Helvetica, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.translate(w / 2, h / 2);
+    ctx.rotate(-Math.PI / 6);
+    var stepX = ctx.measureText(WATERMARK).width + size * 2.2;
+    var stepY = size * 4.2;
+    var reach = Math.sqrt(w * w + h * h);
+    for (var y = -reach; y < reach; y += stepY) {
+      var shift = (Math.abs(Math.round(y / stepY)) % 2) * (stepX / 2);
+      for (var x = -reach; x < reach; x += stepX) {
+        ctx.fillText(WATERMARK, x + shift, y);
+      }
+    }
+    ctx.restore();
+  }
+
   function protect(img) {
     function build() {
       try {
@@ -24,10 +44,13 @@
         var canvas = document.createElement("canvas");
         canvas.width = img.naturalWidth;
         canvas.height = img.naturalHeight;
-        canvas.getContext("2d").drawImage(img, 0, 0);
+        var ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        drawWatermark(ctx, canvas.width, canvas.height);
 
         wrap.appendChild(canvas);
         img.parentNode.replaceChild(wrap, img);
+        if (hiddenNow) wrap.classList.add("is-hidden");
       } catch (e) {
         // fallback: keep the normal image but still locked down by CSS + events
         img.draggable = false;
@@ -37,43 +60,17 @@
     if (img.complete && img.naturalWidth) build();
     else img.addEventListener("load", build, { once: true });
   }
-  document.querySelectorAll("img.no-copy").forEach(protect);
 
-  /* 2) Block right-click, copy, cut, select, drag */
-  ["contextmenu", "copy", "cut", "selectstart", "dragstart"].forEach(function (evt) {
+  /* ============ 2) block menu / select / copy / drag ============ */
+  ["contextmenu", "copy", "cut", "selectstart", "dragstart", "gesturestart"].forEach(function (evt) {
     document.addEventListener(evt, function (e) {
       var t = e.target;
       if (t && t.closest && t.closest("input, textarea")) return;
       e.preventDefault();
-    });
+    }, true);
   });
 
-  /* 3) Block keyboard shortcuts (save, print, copy, select all, view-source, dev tools) */
-  document.addEventListener("keydown", function (e) {
-    var k = (e.key || "").toLowerCase();
-    var ctrl = e.ctrlKey || e.metaKey;
-    if (
-      (ctrl && ["c", "x", "a", "s", "p", "u"].indexOf(k) !== -1) ||
-      (ctrl && e.shiftKey && ["i", "j", "c", "s"].indexOf(k) !== -1) ||
-      (e.metaKey && e.shiftKey && ["3", "4", "5"].indexOf(k) !== -1) ||
-      k === "f12" || k === "printscreen" || k === "snapshot"
-    ) {
-      e.preventDefault();
-      hide();
-      clearClipboard();
-      setTimeout(show, 1500);
-      return false;
-    }
-  });
-  document.addEventListener("keyup", function (e) {
-    var k = (e.key || "").toLowerCase();
-    if (k === "printscreen" || k === "snapshot" || (k === "s" && e.shiftKey && e.metaKey)) {
-      hide();
-      clearClipboard();
-      setTimeout(show, 1500);
-    }
-  });
-
+  /* ============ 3) keyboard shortcuts ============ */
   function clearClipboard() {
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -82,17 +79,85 @@
     } catch (e) {}
   }
 
-  /* 4) Hide the pictures whenever the window / tab is not active (snipping tools, recorders) */
-  function wraps() { return document.querySelectorAll(".protected-wrap"); }
-  function hide() { wraps().forEach(function (w) { w.classList.add("is-hidden"); }); }
-  function show() {
-    if (document.hasFocus() && !document.hidden) {
-      wraps().forEach(function (w) { w.classList.remove("is-hidden"); });
+  document.addEventListener("keydown", function (e) {
+    var k = (e.key || "").toLowerCase();
+    var ctrl = e.ctrlKey || e.metaKey;
+    if (
+      (ctrl && ["c", "x", "a", "s", "p", "u"].indexOf(k) !== -1) ||
+      (ctrl && e.shiftKey && ["i", "j", "c", "s"].indexOf(k) !== -1) ||
+      (e.metaKey && e.shiftKey && ["Digit3", "Digit4", "Digit5"].indexOf(e.code) !== -1) ||
+      k === "f12" || k === "printscreen" || k === "snapshot"
+    ) {
+      e.preventDefault();
+      hideFor(HOLD_MS);
+      clearClipboard();
+      return false;
     }
+  }, true);
+  document.addEventListener("keyup", function (e) {
+    var k = (e.key || "").toLowerCase();
+    if (k === "printscreen" || k === "snapshot" || (k === "s" && e.shiftKey && e.metaKey)) {
+      hideFor(HOLD_MS);
+      clearClipboard();
+    }
+  }, true);
+
+  /* ============ 4) hide while the screen may be captured ============ */
+  function wraps() { return document.querySelectorAll(".protected-wrap"); }
+
+  function hide() {
+    hiddenNow = true;
+    wraps().forEach(function (w) { w.classList.add("is-hidden"); });
   }
+
+  function pageIsActive() {
+    // phones: document.hasFocus() is not reliable there, so only visibility is trusted
+    return !document.hidden && (coarse || document.hasFocus());
+  }
+
+  function show() {
+    if (holdTimer) return;                 // still inside the "hold" after a gesture / shortcut
+    if (!pageIsActive()) return;
+    hiddenNow = false;
+    wraps().forEach(function (w) { w.classList.remove("is-hidden"); });
+  }
+
+  function hideFor(ms) {
+    hide();
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(function () { holdTimer = null; show(); }, ms || HOLD_MS);
+  }
+
+  // window / tab / app loses focus or goes to the background
   window.addEventListener("blur", hide);
   window.addEventListener("focus", show);
+  window.addEventListener("pagehide", hide);
+  window.addEventListener("pageshow", show);
+  document.addEventListener("freeze", hide);
   document.addEventListener("visibilitychange", function () { document.hidden ? hide() : show(); });
+
+  // printing
   window.addEventListener("beforeprint", hide);
   window.addEventListener("afterprint", show);
+
+  // phones / tablets: multi-finger or palm gestures used for screenshots
+  function onTouch(e) {
+    var touches = e.touches || [];
+    var palm = false;
+    for (var i = 0; i < touches.length; i++) {
+      if ((touches[i].radiusX || 0) >= 45 || (touches[i].radiusY || 0) >= 45) palm = true;
+    }
+    if (touches.length >= 3 || palm) hideFor(HOLD_MS);
+  }
+  document.addEventListener("touchstart", onTouch, { passive: true, capture: true });
+  document.addEventListener("touchmove", onTouch, { passive: true, capture: true });
+  document.addEventListener("touchcancel", function () { hideFor(HOLD_MS); }, { passive: true, capture: true });
+
+  // a normal tap brings the content back (e.g. after returning to the browser)
+  document.addEventListener("pointerdown", function () {
+    if (hiddenNow && !holdTimer) show();
+  }, true);
+
+  /* ============ start ============ */
+  document.querySelectorAll("img.no-copy").forEach(protect);
 })();
